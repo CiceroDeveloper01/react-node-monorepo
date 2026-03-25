@@ -1,0 +1,274 @@
+generator client {
+  provider = "prisma-client-js"
+  previewFeatures = ["multiSchema"]
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["Business", "Security"]
+}
+
+enum AddressOrigin {
+  CUSTOMER
+  SUPPLIER
+
+  @@schema("Business")
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+
+  @@schema("Security")
+}
+
+model Address {
+  id          String   @id @default(uuid())
+  zipCode     String
+  street      String
+  number      String
+  complement  String?
+  district    String
+  city        String
+  state       String
+  origin      AddressOrigin
+  personId    String?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([zipCode])
+  @@index([personId])
+  @@index([origin, personId])
+  @@schema("Business")
+}
+
+model Supplier {
+  id             String   @id @default(uuid())
+  companyName    String
+  cnpj           String   @unique
+  email          String
+  website        String?
+  phone          String
+  accountManager String
+
+  paymentTerms   SupplierPaymentTerm[]
+  products       SupplierProduct[]
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([companyName])
+  @@schema("Business")
+}
+
+model Customer {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  cpf       String   @unique
+  phone     String?
+  birthDate DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([name])
+  @@index([email])
+  @@schema("Business")
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  products  Product[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@schema("Business")
+}
+
+model Product {
+  id         String   @id @default(uuid())
+  name       String
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  suppliers  SupplierProduct[]
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([name])
+  @@index([categoryId])
+  @@schema("Business")
+}
+
+model SupplierProduct {
+  supplierId  String
+  productId   String
+
+  cost        Decimal
+  leadTimeDays Int?
+  minOrderQty  Int?
+  supplierSku  String?
+  isPreferred  Boolean @default(false)
+
+  supplier    Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@id([supplierId, productId])
+  @@index([productId])
+  @@schema("Business")
+}
+
+model PaymentTerm {
+  id            String   @id @default(uuid())
+  name          String   @unique   // e.g. "A_VISTA", "1+2", "1+3"
+  installments  Json     // e.g. [{ "days": 0, "percent": 50 }, { "days": 30, "percent": 50 }]
+  active        Boolean  @default(true)
+
+  suppliers     SupplierPaymentTerm[]
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@schema("Business")
+}
+
+model SupplierPaymentTerm {
+  supplierId   String
+  paymentTermId String
+
+  supplier     Supplier    @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  paymentTerm  PaymentTerm @relation(fields: [paymentTermId], references: [id], onDelete: Cascade)
+
+  @@id([supplierId, paymentTermId])
+  @@schema("Business")
+}
+
+model User {
+  id            String         @id @default(uuid())
+  name          String
+  email         String         @unique
+  passwordHash  String
+  status        UserStatus     @default(ACTIVE)
+  roles         UserRole[]
+  refreshTokens RefreshToken[]
+  auditLogs     AuditLog[]
+
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([email])
+  @@index([status])
+  @@schema("Security")
+}
+
+model Role {
+  id          String           @id @default(uuid())
+  name        String           @unique
+  description String?
+  users       UserRole[]
+  permissions RolePermission[]
+
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@schema("Security")
+}
+
+model Permission {
+  id          String           @id @default(uuid())
+  name        String           @unique
+  description String?
+  roles       RolePermission[]
+  userRoles   UserRolePermission[]
+
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@schema("Security")
+}
+
+model UserRole {
+  userId      String
+  roleId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        Role             @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permissions UserRolePermission[]
+
+  createdAt   DateTime         @default(now())
+
+  @@id([userId, roleId])
+  @@index([roleId])
+  @@schema("Security")
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role           @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission     @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  createdAt    DateTime       @default(now())
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@schema("Security")
+}
+
+model UserRolePermission {
+  userId       String
+  roleId       String
+  permissionId String
+  userRole     UserRole    @relation(fields: [userId, roleId], references: [userId, roleId], onDelete: Cascade)
+  permission   Permission  @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  createdAt    DateTime    @default(now())
+
+  @@id([userId, roleId, permissionId])
+  @@index([permissionId])
+  @@schema("Security")
+}
+
+model RefreshToken {
+  id          String      @id @default(uuid())
+  userId      String
+  tokenHash   String
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@index([revokedAt])
+  @@schema("Security")
+}
+
+model AuditLog {
+  id            String    @id @default(uuid())
+  userId        String?
+  user          User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action        String
+  entity        String
+  entityId      String?
+  method        String
+  endpoint      String
+  ip            String?
+  correlationId String
+  createdAt     DateTime  @default(now())
+
+  @@index([userId])
+  @@index([entity, entityId])
+  @@index([correlationId])
+  @@index([createdAt])
+  @@schema("Security")
+}

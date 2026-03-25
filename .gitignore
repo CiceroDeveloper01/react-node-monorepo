@@ -1,0 +1,74 @@
+# Workspace dependencies
+node_modules/
+.pnpm-store/
+.npm/
+.yarn/
+.pnp
+.pnp.*
+
+# Build output
+dist/
+build/
+out/
+.next/
+dist-ssr/
+coverage/
+coverage-e2e/
+lcov-report/
+.nyc_output/
+
+# Reports and runtime artifacts
+logs/
+reports/
+tests/reports/
+*.log
+*.pid
+*.pid.lock
+*.seed
+report.*.*.*.*.json
+
+# Environment files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*
+!.env.example
+
+# TypeScript and tool caches
+*.tsbuildinfo
+.turbo/
+.cache/
+.temp/
+.tmp/
+tmp/
+temp/
+vite.svg
+
+# Editor and OS files
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.project
+.classpath
+.settings/
+.c9/
+*.launch
+*.sublime-workspace
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Package manager drift inside apps
+/web-react/package-lock.json
+/web-next/pnpm-lock.yaml
+
+# Local platform folders
+.vercel/

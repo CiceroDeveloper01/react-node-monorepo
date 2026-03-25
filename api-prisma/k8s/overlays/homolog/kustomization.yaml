@@ -1,0 +1,49 @@
+namespace: homolog
+
+resources:
+  - ../../base
+
+images:
+  - name: api-prisma
+    newName: ghcr.io/your-org/api-prisma
+    newTag: latest
+
+configMapGenerator:
+  - name: api-prisma-config
+    literals:
+      - APP_ENV=homolog
+      - NODE_ENV=production
+      - PORT=3001
+      - SERVICE_NAME=api-prisma
+      - OTEL_ENABLED=true
+
+secretGenerator:
+  - name: api-prisma-env
+    literals:
+      - DB_HOST=postgres.homolog.internal
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=change-me
+      - DB_NAME=monorepo_prisma
+      - DATABASE_URL=postgresql://postgres:change-me@postgres.homolog.internal:5432/monorepo_prisma?schema=Business&schema=Security&schema=public
+      - JWT_SECRET=change-me
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+labels:
+  - pairs:
+      app.kubernetes.io/environment: homolog
+
+patches:
+  - target:
+      kind: Deployment
+      name: api-prisma
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 2
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Always
+

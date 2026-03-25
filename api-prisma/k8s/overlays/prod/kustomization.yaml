@@ -1,0 +1,48 @@
+namespace: prod
+
+resources:
+  - ../../base
+
+images:
+  - name: api-prisma
+    newName: ghcr.io/your-org/api-prisma
+    newTag: latest
+
+configMapGenerator:
+  - name: api-prisma-config
+    literals:
+      - APP_ENV=prod
+      - NODE_ENV=production
+      - PORT=3001
+      - SERVICE_NAME=api-prisma
+      - OTEL_ENABLED=true
+
+secretGenerator:
+  - name: api-prisma-env
+    literals:
+      - DB_HOST=postgres.prod.internal
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=change-me
+      - DB_NAME=monorepo_prisma
+      - DATABASE_URL=postgresql://postgres:change-me@postgres.prod.internal:5432/monorepo_prisma?schema=Business&schema=Security&schema=public
+      - JWT_SECRET=change-me
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+labels:
+  - pairs:
+      app.kubernetes.io/environment: prod
+
+patches:
+  - target:
+      kind: Deployment
+      name: api-prisma
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 3
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Always

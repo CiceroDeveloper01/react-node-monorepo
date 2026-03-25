@@ -1,0 +1,5 @@
+# App-local overrides
+/generated/prisma
+/coverage-e2e
+/reports
+/tests/reports

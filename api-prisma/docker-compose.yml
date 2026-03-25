@@ -1,0 +1,28 @@
+services:
+  api:
+    container_name: api-prisma
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    env_file:
+      - .env
+    environment:
+      PORT: ${PORT:-3001}
+      APP_ENV: ${APP_ENV:-local}
+      NODE_ENV: ${NODE_ENV:-development}
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT:-5432}/${DB_NAME}?schema=Business&schema=Security&schema=public
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "${PORT:-3001}:3001"
+    restart: unless-stopped
+    volumes:
+      - .:/app
+      - /app/node_modules
+    command: pnpm start:dev
+
